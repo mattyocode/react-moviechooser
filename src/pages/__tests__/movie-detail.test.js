@@ -7,8 +7,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route } from "react-router-dom";
-import { server, rest } from "../../mocks/server";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { server, http, HttpResponse } from "../../mocks/server";
+import { delay } from "msw";
 import "@testing-library/jest-dom";
 import { reduxTestRender } from "../../mocks/test-utils";
 import { MovieDetail } from "../../pages";
@@ -34,9 +35,9 @@ describe("<MovieDetail/> Surprise page tests", () => {
   beforeEach(() => {
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/surprise"]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
@@ -54,7 +55,9 @@ describe("<MovieDetail/> Surprise page tests", () => {
     await waitForElementToBeRemoved(() =>
       screen.getByTestId("loading-spinner")
     );
-    expect(await screen.findByText(/parasite/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /parasite/i })
+    ).toBeInTheDocument();
   });
 
   it("shows a poster backdrop, with where to watch on the card's TV icon only", async () => {
@@ -71,15 +74,15 @@ describe("<MovieDetail/> Surprise page tests", () => {
   it("says when a movie isn't streaming, since there's no TV icon", async () => {
     cleanup();
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) =>
-        res(ctx.json({ ...testMoviesData[0], ondemand: [] }))
+      http.get(`${apiUrl}`, () =>
+        HttpResponse.json({ ...testMoviesData[0], ondemand: [] })
       )
     );
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/surprise"]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
@@ -101,15 +104,15 @@ describe("<MovieDetail/> Surprise page tests", () => {
   it("shows error on error", async () => {
     cleanup();
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) => {
-        return res(ctx.status(404), ctx.json({ error: "Not found" }));
+      http.get(`${apiUrl}`, () => {
+        return HttpResponse.json({ error: "Not found" }, { status: 404 });
       })
     );
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/surprise"]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
@@ -124,9 +127,9 @@ describe("<MovieDetail/> Movie ID page tests", () => {
   beforeEach(() => {
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/123"]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
@@ -149,15 +152,15 @@ describe("<MovieDetail/> Movie ID page tests", () => {
   it("shows error on error", async () => {
     cleanup();
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) => {
-        return res(ctx.status(404), ctx.json({ error: "Not found" }));
+      http.get(`${apiUrl}`, () => {
+        return HttpResponse.json({ error: "Not found" }, { status: 404 });
       })
     );
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/123"]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
@@ -186,9 +189,9 @@ describe("<MovieDetail/> more like this", () => {
   const renderPage = (path, auth = unauthorizedInitialAuthState) =>
     reduxTestRender(
       <MemoryRouter initialEntries={[path]}>
-        <Route path="/movies/:movieId">
-          <MovieDetail />
-        </Route>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { auth: { auth } } }
     );
@@ -222,23 +225,21 @@ describe("<MovieDetail/> more like this", () => {
     const randoms = [testMoviesData[0], testMoviesData[2]];
     let spins = 0;
     server.use(
-      rest.get(`${apiUrlRoot}/api/movies/random`, (req, res, ctx) =>
-        res(ctx.json(randoms[Math.min(spins++, 1)]))
+      http.get(`${apiUrlRoot}/api/movies/random`, () =>
+        HttpResponse.json(randoms[Math.min(spins++, 1)])
       ),
-      rest.get(similarUrl, (req, res, ctx) =>
-        res(
-          ctx.json(
-            req.params.slug === testMoviesData[0].slug
-              ? [movie("first-similar", "First Similar")]
-              : [movie("second-similar", "Second Similar")]
-          )
+      http.get(similarUrl, ({ params }) =>
+        HttpResponse.json(
+          params.slug === testMoviesData[0].slug
+            ? [movie("first-similar", "First Similar")]
+            : [movie("second-similar", "Second Similar")]
         )
       )
     );
     renderPage("/movies/surprise");
 
     expect(rowTitles(await row())).toEqual(["First Similar"]);
-    userEvent.click(screen.getByTestId("spin-again-btn"));
+    await userEvent.click(screen.getByTestId("spin-again-btn"));
 
     await waitFor(() =>
       expect(rowTitles(screen.getByTestId("similar-movies"))).toEqual([
@@ -248,7 +249,7 @@ describe("<MovieDetail/> more like this", () => {
   });
 
   it("hides the row when there are no similar movies", async () => {
-    server.use(rest.get(similarUrl, (req, res, ctx) => res(ctx.json([]))));
+    server.use(http.get(similarUrl, () => HttpResponse.json([])));
     renderPage("/movies/123");
 
     expect(await screen.findByText(/finding nemo/i)).toBeInTheDocument();
@@ -262,8 +263,8 @@ describe("<MovieDetail/> more like this", () => {
   it("hides the row and logs it when the request fails", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(
-      rest.get(similarUrl, (req, res, ctx) =>
-        res(ctx.status(500), ctx.json({ detail: "Server error" }))
+      http.get(similarUrl, () =>
+        HttpResponse.json({ detail: "Server error" }, { status: 500 })
       )
     );
     renderPage("/movies/123");
@@ -283,9 +284,10 @@ describe("<MovieDetail/> more like this", () => {
 
   it("shows skeleton posters while the row loads, then the real cards", async () => {
     server.use(
-      rest.get(similarUrl, (req, res, ctx) =>
-        res(ctx.delay(200), ctx.json(testSimilarData))
-      )
+      http.get(similarUrl, async () => {
+        await delay(200);
+        return HttpResponse.json(testSimilarData);
+      })
     );
     renderPage("/movies/123");
 
@@ -310,23 +312,21 @@ describe("<MovieDetail/> more like this", () => {
   it("opening a similar movie shows it and its own row", async () => {
     const next = movie("next-movie", "Next Movie");
     server.use(
-      rest.get(`${apiUrlRoot}/api/movies/next-movie`, (req, res, ctx) =>
-        res(ctx.json(next))
+      http.get(`${apiUrlRoot}/api/movies/next-movie`, () =>
+        HttpResponse.json(next)
       ),
-      rest.get(similarUrl, (req, res, ctx) =>
-        res(
-          ctx.json(
-            req.params.slug === "next-movie"
-              ? [movie("after-next", "After Next")]
-              : [next]
-          )
+      http.get(similarUrl, ({ params }) =>
+        HttpResponse.json(
+          params.slug === "next-movie"
+            ? [movie("after-next", "After Next")]
+            : [next]
         )
       )
     );
     renderPage("/movies/123");
 
     const section = await row();
-    userEvent.click(
+    await userEvent.click(
       within(section).getByRole("link", { name: /next movie – details/i })
     );
 
@@ -345,7 +345,7 @@ describe("<MovieDetail/> more like this", () => {
 
     const section = await row();
     const title = testSimilarData[0].title;
-    userEvent.click(within(section).getByTestId(`${title}-add`));
+    await userEvent.click(within(section).getByTestId(`${title}-add`));
 
     expect(
       await within(section).findByTestId(`${title}-remove`)
@@ -370,11 +370,13 @@ describe("<MovieDetail/> more like this", () => {
 
   it("shows no attribution when nothing has a Wikipedia source", async () => {
     server.use(
-      rest.get(`${apiUrlRoot}/api/movies/123`, (req, res, ctx) =>
-        res(ctx.json({ ...testMoviesData[3], plot_source_url: null }))
+      http.get(`${apiUrlRoot}/api/movies/123`, () =>
+        HttpResponse.json({ ...testMoviesData[3], plot_source_url: null })
       ),
-      rest.get(similarUrl, (req, res, ctx) =>
-        res(ctx.json([{ ...movie("plain", "Plain"), plot_source_url: null }]))
+      http.get(similarUrl, () =>
+        HttpResponse.json([
+          { ...movie("plain", "Plain"), plot_source_url: null },
+        ])
       )
     );
     renderPage("/movies/123");

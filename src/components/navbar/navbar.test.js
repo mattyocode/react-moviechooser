@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { MemoryRouter as Router } from "react-router-dom";
+import { MemoryRouter as Router } from "react-router";
 import Navbar from "./index";
 
 describe("<Navbar /> tests", () => {
@@ -21,7 +21,17 @@ describe("<Navbar /> tests", () => {
             <Navbar.Logo to="#" src="../../logo.png" alt="Movie Chooser" />
             <Navbar.ToggleBtn isOpen={false} togglefn={() => {}} />
           </Navbar.Header>
-          <Navbar.Links linksData={linksData} showLinks={false} />
+          <Navbar.Links showLinks={false}>
+            {linksData.map((link) => (
+              <li key={link.id}>
+                <Navbar.NavbarLink
+                  url={link.url}
+                  text={link.text}
+                  highlight={link.highlight}
+                />
+              </li>
+            ))}
+          </Navbar.Links>
         </Navbar>
       </Router>
     );
@@ -39,7 +49,17 @@ describe("<Navbar /> tests", () => {
             <Navbar.Logo to="#" src="../../logo.png" alt="Movie Chooser" />
             <Navbar.ToggleBtn isOpen={false} togglefn={() => {}} />
           </Navbar.Header>
-          <Navbar.Links linksData={linksData} showLinks={false} />
+          <Navbar.Links showLinks={false}>
+            {linksData.map((link) => (
+              <li key={link.id}>
+                <Navbar.NavbarLink
+                  url={link.url}
+                  text={link.text}
+                  highlight={link.highlight}
+                />
+              </li>
+            ))}
+          </Navbar.Links>
         </Navbar>
       </Router>
     );
