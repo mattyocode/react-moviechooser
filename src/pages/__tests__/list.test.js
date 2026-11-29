@@ -1,7 +1,7 @@
 import React from "react";
-import { cleanup, screen, waitFor, act } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { server, rest } from "../../mocks/server";
+import { server, http, HttpResponse } from "../../mocks/server";
 import "@testing-library/jest-dom";
 
 import { reduxTestRender } from "../../mocks/test-utils";
@@ -31,8 +31,8 @@ describe("<List/> page tests", () => {
 
   it("renders List page with no items added to list", async () => {
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) => {
-        return res(ctx.status(200), ctx.json(emptyListData));
+      http.get(`${apiUrl}`, () => {
+        return HttpResponse.json(emptyListData);
       })
     );
     reduxTestRender(<List />, {
@@ -56,18 +56,15 @@ describe("<List/> page tests", () => {
   it("removes item from list on click to bookmark", async () => {
     let testListData = listData;
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) => {
-        return res(ctx.status(200), ctx.json(testListData));
+      http.get(`${apiUrl}`, () => {
+        return HttpResponse.json(testListData);
       }),
-      rest.delete(`${apiUrl}:movieSlug/`, async (req, res, ctx) => {
-        const { movieSlug } = req.params;
+      http.delete(`${apiUrl}:movieSlug/`, async ({ params }) => {
+        const { movieSlug } = params;
         testListData = testListData.results.filter(
           (result) => result.movie.slug !== movieSlug
         );
-        return res(
-          ctx.status(200),
-          ctx.json({ deleted: `test-item-uid-${movieSlug}` })
-        );
+        return HttpResponse.json({ deleted: `test-item-uid-${movieSlug}` });
       })
     );
     reduxTestRender(<List />, {
@@ -80,9 +77,7 @@ describe("<List/> page tests", () => {
       `${firstItem.title}-remove`
     );
 
-    act(() => {
-      userEvent.click(bookmarkButton);
-    });
+    await userEvent.click(bookmarkButton);
 
     await waitFor(() => {
       expect(
@@ -107,9 +102,7 @@ describe("<List/> page tests", () => {
     );
     expect(screen.getByText(/no watched movies on your list/i)).toBeTruthy();
 
-    act(() => {
-      userEvent.click(unwatchedItemWatchedButton);
-    });
+    await userEvent.click(unwatchedItemWatchedButton);
 
     await waitFor(() => {
       expect(
@@ -124,9 +117,7 @@ describe("<List/> page tests", () => {
       `${unwatchedItem.title}-watchedBtn`
     );
 
-    act(() => {
-      userEvent.click(unwatchedItemWatchedButton);
-    });
+    await userEvent.click(unwatchedItemWatchedButton);
 
     await waitFor(() => {
       expect(
@@ -146,16 +137,14 @@ describe("<List/> more button", () => {
   it("loads the next page even when the API's next link names another host", async () => {
     const [first, ...rest_] = listData.results;
     server.use(
-      rest.get(apiUrl, (req, res, ctx) =>
-        req.url.searchParams.get("page") === "2"
-          ? res(ctx.json({ ...listData, next: null, results: rest_ }))
-          : res(
-              ctx.json({
-                ...listData,
-                next: "http://localhost:8000/list/?page=2",
-                results: [first],
-              })
-            )
+      http.get(apiUrl, ({ request }) =>
+        new URL(request.url).searchParams.get("page") === "2"
+          ? HttpResponse.json({ ...listData, next: null, results: rest_ })
+          : HttpResponse.json({
+              ...listData,
+              next: "http://localhost:8000/list/?page=2",
+              results: [first],
+            })
       )
     );
     reduxTestRender(<List />, {
@@ -172,7 +161,9 @@ describe("<List/> more button", () => {
       },
     });
 
-    userEvent.click(await screen.findByRole("button", { name: /^more$/i }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^more$/i })
+    );
 
     const last = rest_[rest_.length - 1].movie.title;
     expect(await screen.findByTestId(`${last}-card`)).toBeInTheDocument();

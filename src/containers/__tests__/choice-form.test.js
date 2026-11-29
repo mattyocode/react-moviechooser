@@ -2,11 +2,12 @@ import React from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChoiceFormContainer, EXAMPLE_QUERIES } from "../choice-form";
-import { server, rest } from "../../mocks/server";
+import { server, http, HttpResponse } from "../../mocks/server";
 import queryString from "../../utils/query-string";
 
 import homepageData from "../../fixtures/homepage.json";
 import testGenreData from "../../mocks/test-data/testGenreData.json";
+import { colorTokens } from "../../mocks/color-tokens";
 
 describe("<ChoiceFormContainer/>", () => {
   const genreData = testGenreData;
@@ -58,7 +59,7 @@ describe("<ChoiceFormContainer/>", () => {
 
     fireEvent.click(checkbox);
 
-    expect(checkbox).toHaveStyle("background-color: var(--clr-neon)");
+    expect(checkbox).toHaveStyle(`background-color: ${colorTokens["--clr-neon"]}`);
   });
 
   it("genre all button selects all", () => {
@@ -70,14 +71,14 @@ describe("<ChoiceFormContainer/>", () => {
 
     fireEvent.click(allBtn);
 
-    expect(checkbox).toHaveStyle("background-color: var(--clr-neon)");
+    expect(checkbox).toHaveStyle(`background-color: ${colorTokens["--clr-neon"]}`);
   });
 
   it("genre all button styling changes on click", () => {
     const allBtn = screen.getByTestId("genre-all-btn");
 
     fireEvent.click(allBtn);
-    expect(allBtn).toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
   });
 
   it("shows any-genre hint until a genre is chosen", () => {
@@ -172,13 +173,13 @@ describe("<ChoiceFormContainer/>", () => {
 
   it("decade all button is muted at the full range", () => {
     const allBtn = screen.getByTestId("decade-all-btn");
-    expect(allBtn).toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
 
     narrow("decade", 2, 5);
-    expect(allBtn).not.toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).not.toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
 
     fireEvent.click(allBtn);
-    expect(allBtn).toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
   });
 
   it("displays Runtime panel", () => {
@@ -214,10 +215,10 @@ describe("<ChoiceFormContainer/>", () => {
   it("Runtime all button is muted at the full range", () => {
     const allBtn = screen.getByTestId("runtime-all-btn");
     narrow("runtime", 1, 4);
-    expect(allBtn).not.toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).not.toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
 
     fireEvent.click(allBtn);
-    expect(allBtn).toHaveStyle("color: var(--clr-text-muted)");
+    expect(allBtn).toHaveStyle(`color: ${colorTokens["--clr-text-muted"]}`);
   });
 
   it("renders submit buttons", () => {
@@ -408,10 +409,10 @@ describe("<ChoiceFormContainer/> text search", () => {
     expect(defaultButton).toBe(screen.getByTestId("all-matches-btn"));
   });
 
-  it("submits the text and filters when Enter is pressed", () => {
+  it("submits the text and filters when Enter is pressed", async () => {
     const onSubmit = renderForm();
 
-    userEvent.type(box(), "i'm hungry{enter}");
+    await userEvent.type(box(), "i'm hungry{enter}");
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
@@ -479,7 +480,7 @@ describe("<ChoiceFormContainer/> text search", () => {
 
   it("labels the button 'Show top 30' when 30 or more match", async () => {
     server.use(
-      rest.get(countUrl, (req, res, ctx) => res(ctx.json({ count: 412 })))
+      http.get(countUrl, () => HttpResponse.json({ count: 412 }))
     );
     renderForm();
 
@@ -491,7 +492,9 @@ describe("<ChoiceFormContainer/> text search", () => {
   });
 
   it("labels the button 'Find movies' when the count is unavailable", async () => {
-    server.use(rest.get(countUrl, (req, res, ctx) => res(ctx.status(500))));
+    server.use(
+      http.get(countUrl, () => new HttpResponse(null, { status: 500 }))
+    );
     renderForm();
 
     fireEvent.click(screen.getByText(genreData[3].name));

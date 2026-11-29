@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 
-import { rest, server } from "../../mocks/server";
+import { http, HttpResponse, server } from "../../mocks/server";
 import { countWatchRequests } from "../../mocks/watch-requests";
 import watchData from "../../mocks/test-data/testWatchData.json";
 import { COUNTRY_STORAGE_KEY } from "../../utils/watch-country";
@@ -54,18 +54,16 @@ describe("<WatchContainer/>", () => {
 
   it("shows a service offered in more than one way only once", async () => {
     server.use(
-      rest.get("*/api/movies/:slug/watch/", (req, res, ctx) =>
-        res(
-          ctx.json({
-            ...watchData.providers,
-            providers: [
-              { provider_id: 8, name: "Netflix", kind: "stream", logo: null },
-              { provider_id: 2, name: "Apple TV", kind: "rent", logo: null },
-              { provider_id: 2, name: "Apple TV", kind: "buy", logo: null },
-              { provider_id: 130, name: "Sky Store", kind: "buy", logo: null },
-            ],
-          }),
-        ),
+      http.get("*/api/movies/:slug/watch/", () =>
+        HttpResponse.json({
+          ...watchData.providers,
+          providers: [
+            { provider_id: 8, name: "Netflix", kind: "stream", logo: null },
+            { provider_id: 2, name: "Apple TV", kind: "rent", logo: null },
+            { provider_id: 2, name: "Apple TV", kind: "buy", logo: null },
+            { provider_id: 130, name: "Sky Store", kind: "buy", logo: null },
+          ],
+        }),
       ),
     );
     renderPanel();
@@ -193,7 +191,7 @@ describe("<WatchContainer/>", () => {
     });
     renderPanel();
 
-    userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Netflix")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -208,18 +206,18 @@ describe("<WatchContainer/>", () => {
     // panel while it's in flight.
     const url = `${import.meta.env.VITE_API}/api/movies/:slug/watch/`;
     server.use(
-      rest.get(url, async (req, res, ctx) => {
+      http.get(url, async () => {
         calls += 1;
         if (calls === 1) {
-          return res(ctx.status(500), ctx.json({ detail: "boom" }));
+          return HttpResponse.json({ detail: "boom" }, { status: 500 });
         }
         await gate;
-        return res(ctx.json({ ...watchData.providers, country: "GB" }));
+        return HttpResponse.json({ ...watchData.providers, country: "GB" });
       }),
     );
     renderPanel();
 
-    userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("loading-spinner")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -233,7 +231,7 @@ describe("<WatchContainer/>", () => {
     const seen = countWatchRequests(() => [500, { detail: "boom" }]);
     renderPanel();
 
-    userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(seen).toHaveLength(2));
     expect(
       await screen.findByRole("button", { name: "Try again" }),
@@ -290,7 +288,7 @@ describe("<WatchContainer/>", () => {
         within(picker).getByRole("option", { name: "Japan" }),
       ).toBeInTheDocument(),
     );
-    userEvent.selectOptions(picker, "JP");
+    await userEvent.selectOptions(picker, "JP");
 
     expect(
       await screen.findByRole("link", { name: "Where to watch in Japan" }),

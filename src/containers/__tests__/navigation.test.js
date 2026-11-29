@@ -2,7 +2,7 @@ import React from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { reduxTestRender } from "../../mocks/test-utils";
 
 import { NavbarContainer } from "../navigation";
@@ -82,7 +82,7 @@ describe("<NavbarContainer/> tests", () => {
     expect(screen.getByText(/my list/i)).toBeTruthy();
   });
 
-  it("launches and closes auth modal when sign in clicked", () => {
+  it("launches and closes auth modal when sign in clicked", async () => {
     reduxTestRender(
       <MemoryRouter>
         <NavbarContainer linksData={testNavData} />
@@ -90,11 +90,11 @@ describe("<NavbarContainer/> tests", () => {
       { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
     );
     const signInBtn = screen.getByText(/sign in/i);
-    userEvent.click(signInBtn);
+    await userEvent.click(signInBtn);
 
     expect(screen.getByTestId(/login-form/i)).toBeTruthy();
 
     const modalBackdrop = screen.getByTestId(/modal-backdrop/i);
-    userEvent.click(modalBackdrop);
+    await userEvent.click(modalBackdrop);
   });
 });

@@ -1,9 +1,9 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import "@testing-library/jest-dom";
 
-import { server, rest } from "../../mocks/server";
+import { server, http, HttpResponse } from "../../mocks/server";
 import { ProfileData } from "../profile";
 
 const account = { uid: "user-uid-1", username: "film-fan", email: "fan@example.com" };
@@ -20,17 +20,15 @@ function renderProfile() {
 describe("<ProfileData/>", () => {
   beforeEach(() => {
     server.use(
-      rest.get(userUrl, (req, res, ctx) =>
-        res(
-          ctx.json({
-            uid: req.params.uid,
-            username: "film-fan",
-            email: "fan@example.com",
-            is_active: true,
-            date_joined: "2026-03-04T10:15:00Z",
-            last_login: "2026-11-21T09:00:00Z",
-          })
-        )
+      http.get(userUrl, ({ params }) =>
+        HttpResponse.json({
+          uid: params.uid,
+          username: "film-fan",
+          email: "fan@example.com",
+          is_active: true,
+          date_joined: "2026-03-04T10:15:00Z",
+          last_login: "2026-11-21T09:00:00Z",
+        })
       )
     );
   });
@@ -47,8 +45,8 @@ describe("<ProfileData/>", () => {
 
   it("never shows an invalid joined date", async () => {
     server.use(
-      rest.get(userUrl, (req, res, ctx) =>
-        res(ctx.json({ uid: req.params.uid, email: "fan@example.com" }))
+      http.get(userUrl, ({ params }) =>
+        HttpResponse.json({ uid: params.uid, email: "fan@example.com" })
       )
     );
     renderProfile();
@@ -59,8 +57,8 @@ describe("<ProfileData/>", () => {
 
   it("shows the error when the profile can't be loaded", async () => {
     server.use(
-      rest.get(userUrl, (req, res, ctx) =>
-        res(ctx.status(403), ctx.json({ detail: "Not allowed." }))
+      http.get(userUrl, () =>
+        HttpResponse.json({ detail: "Not allowed." }, { status: 403 })
       )
     );
     renderProfile();

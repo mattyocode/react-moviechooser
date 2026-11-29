@@ -16,6 +16,7 @@ import {
   updateListItem,
 } from "../store/list-slice";
 import { setMovieOnList } from "../store/movies-slice";
+import siteUrl from "../utils/site-url";
 import { AuthForm } from "./auth-form";
 import { ShareContainer } from "./share";
 import { WatchContainer } from "./watch";
@@ -97,7 +98,7 @@ export function CardContainer({
       title: movie.title,
       posterPath: movie.poster_path,
       posterUrl: movie.poster_url,
-      shareUrl: `www.moviechooser.co.uk/movies/${movie.slug}`,
+      shareUrl: siteUrl(`/movies/${movie.slug}`),
     });
 
   // Handlers live on the buttons (not the icons) so they work from the keyboard.

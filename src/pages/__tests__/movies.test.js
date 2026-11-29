@@ -1,8 +1,8 @@
 import React from "react";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { configureStore } from "@reduxjs/toolkit";
-import { MemoryRouter, Route } from "react-router-dom";
-import { server, rest } from "../../mocks/server";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { server, http, HttpResponse } from "../../mocks/server";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 
@@ -67,8 +67,8 @@ describe("<Movies/> page tests", () => {
   it("shows error on 404 response to GET request", async () => {
     cleanup();
     server.use(
-      rest.get(`${apiUrl}`, (req, res, ctx) => {
-        return res(ctx.status(404), ctx.json({ error: "Not found" }));
+      http.get(`${apiUrl}`, () => {
+        return HttpResponse.json({ error: "Not found" }, { status: 404 });
       })
     );
     const initialState = {
@@ -105,12 +105,10 @@ describe("<Movies/> page tests", () => {
 
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies"]}>
-        <Route path="/" exact>
-          <p>Homepage</p>
-        </Route>
-        <Route path="/movies">
-          <Movies />
-        </Route>
+        <Routes>
+          <Route path="/" element={<p>Homepage</p>} />
+          <Route path="/movies" element={<Movies />} />
+        </Routes>
       </MemoryRouter>,
       { preloadedState: { movies: initialState } }
     );
@@ -158,9 +156,7 @@ describe("add to list tests", () => {
     const bookmarkAddButton = screen.getByTestId(/parasite-add/i);
     expect(bookmarkAddButton).toBeTruthy();
 
-    act(() => {
-      userEvent.click(bookmarkAddButton);
-    });
+    await userEvent.click(bookmarkAddButton);
 
     expect(await screen.findByTestId(/parasite-remove/i)).toBeTruthy();
     expect(screen.queryByTestId(/parasite-add/i)).toBeFalsy();
@@ -183,9 +179,7 @@ describe("add to list tests", () => {
     const bookmarkAddButton = screen.getByTestId(/parasite-unauthed/i);
     expect(bookmarkAddButton).toBeTruthy();
 
-    act(() => {
-      userEvent.click(bookmarkAddButton);
-    });
+    await userEvent.click(bookmarkAddButton);
 
     expect(await screen.findByTestId(/login-form/i)).toBeTruthy();
   });
@@ -209,12 +203,10 @@ describe("add to list tests", () => {
 
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies"]}>
-        <Route path="/" exact>
-          <p>Homepage</p>
-        </Route>
-        <Route path="/movies">
-          <Movies />
-        </Route>
+        <Routes>
+          <Route path="/" element={<p>Homepage</p>} />
+          <Route path="/movies" element={<Movies />} />
+        </Routes>
       </MemoryRouter>,
       {
         preloadedState: {
@@ -229,7 +221,7 @@ describe("add to list tests", () => {
     expect(screen.getByText("75m – 2h")).toBeInTheDocument();
     expect(screen.getByTestId("results-count")).toHaveTextContent("4 movies");
 
-    userEvent.click(screen.getByTestId("edit-filters-btn"));
+    await userEvent.click(screen.getByTestId("edit-filters-btn"));
     expect(await screen.findByText(/homepage/i)).toBeInTheDocument();
   });
 
@@ -362,8 +354,8 @@ describe("<Movies/> text search results", () => {
 
   it("names the text in the empty state", async () => {
     server.use(
-      rest.get(moviesUrl, (req, res, ctx) =>
-        res(ctx.json({ count: 0, next: null, previous: null, results: [] }))
+      http.get(moviesUrl, () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] })
       )
     );
 
@@ -379,10 +371,10 @@ describe("<Movies/> text search results", () => {
 
   it("shows the API's message and no posters when search is unavailable", async () => {
     server.use(
-      rest.get(moviesUrl, (req, res, ctx) =>
-        res(
-          ctx.status(503),
-          ctx.json({ detail: "Search is unavailable right now." })
+      http.get(moviesUrl, () =>
+        HttpResponse.json(
+          { detail: "Search is unavailable right now." },
+          { status: 503 }
         )
       )
     );
@@ -397,8 +389,11 @@ describe("<Movies/> text search results", () => {
 
   it("clears earlier posters when a new search fails", async () => {
     server.use(
-      rest.get(moviesUrl, (req, res, ctx) =>
-        res(ctx.status(503), ctx.json({ detail: "Search is unavailable right now." }))
+      http.get(moviesUrl, () =>
+        HttpResponse.json(
+          { detail: "Search is unavailable right now." },
+          { status: 503 }
+        )
       )
     );
     const store = configureStore({
@@ -460,17 +455,15 @@ describe("show more", () => {
     // In dev the proxy makes Django build next as http://localhost:8000/...,
     // which the browser can't reach; only the path and query should be used.
     server.use(
-      rest.get(`${import.meta.env.VITE_API}/api/movies/`, (req, res, ctx) =>
-        req.url.searchParams.get("page") === "2"
-          ? res(
-              ctx.json({
-                count: 4,
-                next: null,
-                previous: null,
-                results: testMoviesData.slice(2),
-              })
-            )
-          : res(ctx.status(500))
+      http.get(`${import.meta.env.VITE_API}/api/movies/`, ({ request }) =>
+        new URL(request.url).searchParams.get("page") === "2"
+          ? HttpResponse.json({
+              count: 4,
+              next: null,
+              previous: null,
+              results: testMoviesData.slice(2),
+            })
+          : new HttpResponse(null, { status: 500 })
       )
     );
     reduxTestRender(<Movies />, {
@@ -486,7 +479,7 @@ describe("show more", () => {
       },
     });
 
-    userEvent.click(screen.getByRole("button", { name: /show 2 more/i }));
+    await userEvent.click(screen.getByRole("button", { name: /show 2 more/i }));
 
     expect(await screen.findByText(/finding nemo/i)).toBeInTheDocument();
     expect(screen.getByText(/that's all 4 matches/i)).toBeInTheDocument();

@@ -4,14 +4,14 @@ const apiURL = import.meta.env.VITE_API;
 
 export async function client(
   endpoint,
-  { body, token, cancelToken, headers: customHeaders, ...customConfig } = {}
+  { body, token, signal, headers: customHeaders, ...customConfig } = {}
 ) {
   const config = {
     url: endpoint,
     baseURL: apiURL,
     method: body ? "POST" : "GET",
     data: body ? JSON.stringify(body) : undefined,
-    cancelToken: cancelToken ? cancelToken : undefined,
+    signal,
     headers: {
       Authorization: token ? `JWT ${token}` : undefined,
       "Content-Type": body ? "application/json" : undefined,
@@ -35,7 +35,7 @@ export async function client(
     // A request that got no response (network error, CORS, blocked mixed
     // content) has no err.response; report its message instead.
     return Promise.reject(
-      err.response && err.response.data
+      err.response?.data
         ? String(Object.values(err.response.data)[0])
         : err.message
     );

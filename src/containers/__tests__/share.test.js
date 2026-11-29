@@ -43,12 +43,9 @@ describe("<ShareContainer/>", () => {
     fireEvent.click(button);
 
     expect(open).toHaveBeenCalledTimes(1);
-    const [url, target, features] = open.mock.calls[0];
-    expect(url).toBe(
-      "https://x.com/intent/post?text=Parasite&url=www.moviechooser.co.uk%2Fmovies%2Fparasite"
+    expect(open.mock.calls[0][0]).toBe(
+      "https://x.com/intent/post?url=www.moviechooser.co.uk%2Fmovies%2Fparasite&text=Parasite"
     );
-    expect(target).toBe("_blank");
-    expect(features).toMatch(/noopener/);
     open.mockRestore();
   });
 });

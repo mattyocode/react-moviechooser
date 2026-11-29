@@ -13,7 +13,7 @@ import store from "../../store/index";
 import testMoviesData from "../../mocks/test-data/testMoviesData.json";
 import { countWatchRequests } from "../../mocks/watch-requests";
 import { SWRConfig } from "swr";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 
 const SHARE_LIST = ["Email", "Telegram", "Whatsapp", "Facebook", "X"];
 

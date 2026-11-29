@@ -1,10 +1,11 @@
 import React, { useRef } from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router";
 import ReCAPTCHA from "react-google-recaptcha";
 import { Form, Loading } from "../components";
 import largeLogo from "../assets/png/logo_large.png";
 import { useHttp } from "../hooks";
 import { client } from "../utils/axios-client";
+import siteUrl from "../utils/site-url";
 
 export function PasswordReset({
   formik,
@@ -16,7 +17,7 @@ export function PasswordReset({
   isPage,
 }) {
   const { sendRequest, status, error, data } = useHttp(client);
-  const history = useHistory();
+  const navigate = useNavigate();
   const recaptchaRef = useRef();
   const sitekey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
 
@@ -38,7 +39,7 @@ export function PasswordReset({
     sendRequest(`/auth/request-reset-email/`, {
       body: {
         email: formik.values.email,
-        redirect_url: `${import.meta.env.VITE_DOMAIN_NAME}/auth/new-password`,
+        redirect_url: siteUrl("/auth/new-password"),
         recaptcha_key: recaptchaKey,
       },
     });
@@ -46,7 +47,7 @@ export function PasswordReset({
 
   const closeHandler = () => {
     if (isPage) {
-      history.push("/");
+      navigate("/");
     } else {
       closeModal();
     }
@@ -76,7 +77,7 @@ export function PasswordReset({
             id="email"
             type="email"
             name="email"
-            autocomplete="email"
+            autoComplete="email"
             value={formik.values.email}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
