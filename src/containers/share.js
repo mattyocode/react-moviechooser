@@ -47,7 +47,7 @@ export function ShareContainer({ data }) {
           </CardActions.Action>
 
           <CardActions.Action>
-            <TelegramShareButton url={data.shareUrl} title={data.title}>
+            <TelegramShareButton url={data.shareUrl} text={data.title}>
               <CardActions.Icon name="Telegram">Telegram</CardActions.Icon>
             </TelegramShareButton>
           </CardActions.Action>
@@ -55,7 +55,7 @@ export function ShareContainer({ data }) {
           <CardActions.Action>
             <WhatsappShareButton
               url={data.shareUrl}
-              title={data.title}
+              message={data.title}
               separator=":: "
             >
               <CardActions.Icon name="whatsapp">Whatsapp</CardActions.Icon>
