@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import styled from "styled-components";
 
+import Poster from "../../poster";
+
 export const Container = styled(motion.div)`
   position: relative;
   border: 1px solid var(--clr-border);
@@ -61,7 +63,8 @@ export const AvgRating = styled.div`
   }
 `;
 
-export const Image = styled.img`
+// The shared Poster, sized for the card's sidebar.
+export const Image = styled(Poster)`
   position: relative;
   top: 0px;
   left: 0px;
@@ -333,11 +336,6 @@ export const Text = styled.p`
   padding-top: 0;
   color: var(--clr-text);
   font-size: var(--fs-2xs);
-  text-align: center;
-`;
-
-export const Note = styled.p`
-  color: var(--clr-text-muted);
   text-align: center;
 `;
 
