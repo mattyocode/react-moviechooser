@@ -29,7 +29,11 @@ export function ShareContainer({ data }) {
         <MdShare />
       </CardActions.Header>
       <CardActions.Body>
-        <CardActions.Image src={data.posterUrl} />
+        <CardActions.Image
+          path={data.posterPath}
+          url={data.posterUrl}
+          title={data.title}
+        />
         <CardActions.Actions>
           <CardActions.Action>
             <EmailShareButton
@@ -65,8 +69,12 @@ export function ShareContainer({ data }) {
           </CardActions.Action>
 
           <CardActions.Action>
-            <XShareButton url={data.shareUrl} title={data.title}>
-              <CardActions.Icon name="Twitter">Twitter</CardActions.Icon>
+            <XShareButton
+              url={data.shareUrl}
+              text={data.title}
+              aria-label="Share on X"
+            >
+              <CardActions.Icon name="X">X</CardActions.Icon>
             </XShareButton>
           </CardActions.Action>
 

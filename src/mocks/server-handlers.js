@@ -5,6 +5,7 @@ import textSearchData from "../mocks/test-data/testTextSearchData.json";
 import similarData from "../mocks/test-data/testSimilarData.json";
 import listData from "../mocks/test-data/testListData.json";
 import listAddItemData from "../mocks/test-data/testListAddData.json";
+import watchData from "../mocks/test-data/testWatchData.json";
 
 const apiUrl = `${import.meta.env.VITE_API}`;
 
@@ -22,6 +23,13 @@ const handlers = [
   http.get(`${apiUrl}/api/movies/count/`, async ({ request }) => {
     const genres = new URL(request.url).searchParams.get("g");
     return HttpResponse.json({ count: genres ? 0 : 12 });
+  }),
+  http.get(`${apiUrl}/api/movies/:slug/watch/`, async ({ request }) => {
+    const country = new URL(request.url).searchParams.get("country") || "GB";
+    return HttpResponse.json({ ...watchData.providers, country });
+  }),
+  http.get(`${apiUrl}/api/watch/regions/`, async () => {
+    return HttpResponse.json(watchData.regions);
   }),
   http.get(`${apiUrl}/api/movies/:slug/similar/`, async () => {
     return HttpResponse.json(similarData);

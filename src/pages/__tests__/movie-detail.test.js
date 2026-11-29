@@ -39,7 +39,7 @@ describe("<MovieDetail/> Surprise page tests", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
     );
   });
 
@@ -53,7 +53,7 @@ describe("<MovieDetail/> Surprise page tests", () => {
 
   it("shows movie card once loaded", async () => {
     await waitForElementToBeRemoved(() =>
-      screen.getByTestId("loading-spinner")
+      screen.getByTestId("loading-spinner"),
     );
     expect(
       await screen.findByRole("heading", { name: /parasite/i })
@@ -63,7 +63,7 @@ describe("<MovieDetail/> Surprise page tests", () => {
   it("shows a poster backdrop, with where to watch on the card's TV icon only", async () => {
     expect(await screen.findByTestId("backdrop")).toBeInTheDocument();
     expect(
-      await screen.findByTestId(`${testMoviesData[0].title}-ondemand`)
+      await screen.findByTestId(`${testMoviesData[0].title}-watch`),
     ).toHaveAttribute("aria-label", "Where to watch");
     // The old button had visible text; the icons only have an aria-label.
     expect(screen.queryByText(/^where to watch$/i)).toBeNull();
@@ -71,12 +71,18 @@ describe("<MovieDetail/> Surprise page tests", () => {
     expect(screen.queryByTestId("not-streaming-note")).toBeNull();
   });
 
-  it("says when a movie isn't streaming, since there's no TV icon", async () => {
+  it("loads the backdrop from TMDB", async () => {
+    const backdrop = await screen.findByTestId("backdrop");
+    expect(backdrop.querySelector("img")).toHaveAttribute(
+      "src",
+      `https://image.tmdb.org/t/p/w342${testMoviesData[0].poster_path}`,
+    );
+  });
+
+  it("shows only the gradient backdrop for a movie with no poster", async () => {
     cleanup();
     server.use(
-      http.get(`${apiUrl}`, () =>
-        HttpResponse.json({ ...testMoviesData[0], ondemand: [] })
-      )
+      http.get(`${apiUrl}`, () => HttpResponse.json(testMoviesData[2])),
     );
     reduxTestRender(
       <MemoryRouter initialEntries={["/movies/surprise"]}>
@@ -84,20 +90,43 @@ describe("<MovieDetail/> Surprise page tests", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
+    );
+    const backdrop = await screen.findByTestId("backdrop");
+    expect(backdrop.querySelector("img")).toBeNull();
+    expect(
+      within(backdrop).getByTestId("poster-placeholder"),
+    ).toBeEmptyDOMElement();
+  });
+
+  it("has no watch button or streaming note for an unmapped movie", async () => {
+    cleanup();
+    server.use(
+      http.get(`${apiUrl}`, () =>
+        HttpResponse.json({ ...testMoviesData[0], has_tmdb: false }),
+      ),
+    );
+    reduxTestRender(
+      <MemoryRouter initialEntries={["/movies/surprise"]}>
+        <Routes>
+          <Route path="/movies/:movieId" element={<MovieDetail />} />
+        </Routes>
+      </MemoryRouter>,
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
     );
 
-    expect(await screen.findByTestId("not-streaming-note")).toHaveTextContent(
-      "Not streaming in the UK right now"
-    );
     expect(
-      screen.queryByTestId(`${testMoviesData[0].title}-ondemand`)
-    ).toBeNull();
+      await screen.findByText(testMoviesData[0].title, {
+        selector: "h1, h2, h3",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not streaming/i)).toBeNull();
+    expect(screen.queryByTestId(`${testMoviesData[0].title}-watch`)).toBeNull();
   });
 
   it("offers to spin again once a movie is shown", async () => {
     expect(await screen.findByTestId("spin-again-btn")).toHaveTextContent(
-      /spin again/i
+      /spin again/i,
     );
   });
 
@@ -114,7 +143,7 @@ describe("<MovieDetail/> Surprise page tests", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
     );
     await waitFor(() => {
       expect(screen.getByText(/error/i)).toBeInTheDocument();
@@ -131,7 +160,7 @@ describe("<MovieDetail/> Movie ID page tests", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
     );
   });
 
@@ -162,7 +191,7 @@ describe("<MovieDetail/> Movie ID page tests", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } }
+      { preloadedState: { auth: { auth: unauthorizedInitialAuthState } } },
     );
     await waitFor(() => {
       expect(screen.getByText(/error/i)).toBeInTheDocument();
@@ -193,7 +222,7 @@ describe("<MovieDetail/> more like this", () => {
           <Route path="/movies/:movieId" element={<MovieDetail />} />
         </Routes>
       </MemoryRouter>,
-      { preloadedState: { auth: { auth } } }
+      { preloadedState: { auth: { auth } } },
     );
 
   const row = () => screen.findByTestId("similar-movies");
@@ -207,7 +236,7 @@ describe("<MovieDetail/> more like this", () => {
 
     const section = await row();
     expect(
-      within(section).getByRole("heading", { name: "More like this" })
+      within(section).getByRole("heading", { name: "More like this" }),
     ).toBeInTheDocument();
     expect(rowTitles(section)).toEqual(testSimilarData.map((m) => m.title));
     expect(within(section).queryAllByTestId("match-label")).toHaveLength(0);
@@ -216,9 +245,7 @@ describe("<MovieDetail/> more like this", () => {
   it("shows a row on the random page", async () => {
     renderPage("/movies/surprise");
 
-    expect(rowTitles(await row())).toEqual(
-      testSimilarData.map((m) => m.title)
-    );
+    expect(rowTitles(await row())).toEqual(testSimilarData.map((m) => m.title));
   });
 
   it("replaces the row when spinning again", async () => {
@@ -244,7 +271,7 @@ describe("<MovieDetail/> more like this", () => {
     await waitFor(() =>
       expect(rowTitles(screen.getByTestId("similar-movies"))).toEqual([
         "Second Similar",
-      ])
+      ]),
     );
   });
 
@@ -254,7 +281,7 @@ describe("<MovieDetail/> more like this", () => {
 
     expect(await screen.findByText(/finding nemo/i)).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByTestId("similar-loading")).toBeNull()
+      expect(screen.queryByTestId("similar-loading")).toBeNull(),
     );
     expect(screen.queryByTestId("similar-movies")).toBeNull();
     expect(screen.queryByText("More like this")).toBeNull();
@@ -271,13 +298,13 @@ describe("<MovieDetail/> more like this", () => {
 
     expect(await screen.findByText(/finding nemo/i)).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByTestId("similar-loading")).toBeNull()
+      expect(screen.queryByTestId("similar-loading")).toBeNull(),
     );
     expect(screen.queryByTestId("similar-movies")).toBeNull();
     expect(screen.queryByText(/error/i)).toBeNull();
     expect(logError).toHaveBeenCalledWith(
       `Couldn't load similar movies for ${testMoviesData[3].slug}:`,
-      "Server error"
+      "Server error",
     );
     logError.mockRestore();
   });
@@ -294,17 +321,15 @@ describe("<MovieDetail/> more like this", () => {
     const loading = await screen.findByTestId("similar-loading");
     expect(loading).toHaveAttribute("aria-busy", "true");
     expect(
-      within(loading).getByRole("heading", { name: "More like this" })
+      within(loading).getByRole("heading", { name: "More like this" }),
     ).toBeInTheDocument();
     const skeletons = within(loading).getAllByTestId("poster-skeleton");
     expect(skeletons).toHaveLength(6);
     skeletons.forEach((skeleton) =>
-      expect(skeleton).toHaveAttribute("aria-hidden", "true")
+      expect(skeleton).toHaveAttribute("aria-hidden", "true"),
     );
 
-    expect(rowTitles(await row())).toEqual(
-      testSimilarData.map((m) => m.title)
-    );
+    expect(rowTitles(await row())).toEqual(testSimilarData.map((m) => m.title));
     expect(screen.queryByTestId("similar-loading")).toBeNull();
     expect(screen.queryAllByTestId("poster-skeleton")).toHaveLength(0);
   });
@@ -331,12 +356,12 @@ describe("<MovieDetail/> more like this", () => {
     );
 
     expect(
-      await screen.findByTestId("movie-detail-next-movie")
+      await screen.findByTestId("movie-detail-next-movie"),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(rowTitles(screen.getByTestId("similar-movies"))).toEqual([
         "After Next",
-      ])
+      ]),
     );
   });
 
@@ -348,7 +373,7 @@ describe("<MovieDetail/> more like this", () => {
     await userEvent.click(within(section).getByTestId(`${title}-add`));
 
     expect(
-      await within(section).findByTestId(`${title}-remove`)
+      await within(section).findByTestId(`${title}-remove`),
     ).toBeInTheDocument();
   });
 
@@ -358,7 +383,7 @@ describe("<MovieDetail/> more like this", () => {
     const attribution = within(await row()).getByTestId("plot-attribution");
     const current = testMoviesData[3];
     const expected = [current, ...testSimilarData].filter(
-      (m) => m.plot_source_url
+      (m) => m.plot_source_url,
     );
     const hrefs = within(attribution)
       .getAllByRole("link", { hidden: true })
