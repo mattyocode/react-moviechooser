@@ -48,4 +48,24 @@ describe("<ShareContainer/>", () => {
     );
     open.mockRestore();
   });
+
+  it.each([
+    [
+      "Telegram",
+      "https://t.me/share/url?url=www.moviechooser.co.uk%2Fmovies%2Fparasite&text=Parasite",
+    ],
+    [
+      "Whatsapp",
+      "https://api.whatsapp.com/send?text=Parasite%3A%3A%20www.moviechooser.co.uk%2Fmovies%2Fparasite",
+    ],
+  ])("shares the title on %s", (name, expected) => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<ShareContainer data={data} />);
+
+    fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][0]).toBe(expected);
+    open.mockRestore();
+  });
 });
